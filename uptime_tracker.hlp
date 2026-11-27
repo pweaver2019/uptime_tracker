@@ -1,0 +1,141 @@
+1  UPTIME_TRACKER
+   Uptime Tracker is a subsystem to keep track of whether the system is up or
+   down every minute since January 1 of the previous year.
+
+   There are three programs used for this.
+
+       UPTIME_TRACKER.EXE runs as a detached process, it wakes up every
+       minute, and sets a bit in an array to indicate that the system was
+       up for that minute.
+
+       UPTIME_TRACKER_REPORT is the user runnable command that allows the
+       user to see when the system was up or down and calculates the uptime
+       percentage.
+
+       UPTIME_TRACKER_STORAGE.EXE is an installed program that keeps the
+       shared data so it survives a reboot.
+
+2  UPTIME_TRACKER.EXE
+   This program is run as a detached process. It wakes up every minute at
+   the 00.00 second and sets a bit in the common area to indicate that
+   the system is up. If this is the first time the program runs on a system
+   it will update every minute bit since the last boot. If this runs on
+   a system and the boot time is after the last update date then every
+   minute between the last update and the boot time will be set to 0.
+
+3  Example
+   $ RUN/DETACH UPTIME_TRACKER_DIR:UPTIME_TRACKER -
+         /INPUT=NL: -
+         /OUTPUT=UPTIME_TRACKER_DIR:UPTIME_TRACKER.OUT -
+         /ERROR=UPTIME_TRACKER_DIR:UPTIME_TRACKER.ERR -
+         /PRIORITY=8 -
+         /PROCESS_NAME="Uptime Tracker"
+
+2  UPTIME_TRACKER_REPORT
+   This is used to query the uptime and downtime.
+
+      UPTIME_TRACKER_REPORT [ALL] [LASTMONTH] [LASTWEEK] [YEAR] [THISYEAR] -
+         /WEEKS=n /STARTDATE=datetime /ENDDATE=datetime /HELP -
+         /HTML[=(downtime=spanclass, heading=spanclass, summary=spanclass)]
+
+
+   The data is stored in a two dimension array that has the year number
+   and one bit for each minute in the year.
+
+3  ALL
+   UPTIME_TRACKER_REPORT ALL will show all history in the file from
+   1-JAN-year(1) to the Last Run Date/Time.
+
+3  LASTMONTH
+   UPTIME_TRACKER_REPORT LASTMONTH will show all history for the previous
+   month from 00:00 on the first day to 23:59 on the last day.
+
+3  LASTWEEK
+   UPTIME_TRACKER_REPORT LASTWEEK will show all history for the previous
+   week from 00:00 on the Monday to 23:59 on the most recent Sunday.
+
+3  THISYEAR
+   UPTIME_TRACKER_REPORT YEAR will show all history from 1-JAN-xxx:00:00
+   to the current time.
+
+3  YEAR
+   UPTIME_TRACKER_REPORT YEAR will show all history from one year ago
+   up to the current time.
+
+3  /ENDDATE
+   /ENDDATE=datetime
+   Sets the end date and time for the report. Note that /ENDDATE=TODAY
+   will show date up to 00:00 today, to see the most recent data use
+   /ENDDATE=TOMORROW or /ENDDATE="''F$TIME()'"
+
+3  /HELP
+   Displays the help file.
+
+3  /HTML
+   /HTML=(downtime=spanclass1,heading=spanclass2,summary=spanclass3)
+   Adds <span id="spanclass1"> before each "downtime" line
+   and </span> after it.
+   The spanclass2 is used for the heading lines.
+   The summary line will be within spanclass3.
+   If not spcified, summary snd heading spanclass defaults to
+   "informational" and the downtime spanclass defaults to "warning."
+   Useful for including in html emails. Each option can be negated
+   to turn off the <span> for that option.
+
+3  /STARTDATE
+   /STARTDATE=datetime
+   Sets the start date and time for the report. If you specify /STARTDATE
+   you must also specify /ENDDATE. You cannot specify /STARTDATE with
+   /WEEKS or any parameter.
+
+3  /WEEKS
+   /WEEKS=n
+   Shows the last n weeks of uptime and downtime. Do not specify a
+   negative number or a number over 51. You cannot specify /WEEKS with
+   /STATEDATE or any parameter.
+
+3  Examples
+   ! These two commands both show the past 8 weeks to the most recent data
+   $ UPTIME_TRACKER_REPORT /WEEKS=8
+   $ UPTIME_TRACKER_REPORT /STARTDATE="-56-" /ENDDATE=TOMORROW
+
+   ! This command shows all history for the past year
+   $ UPTIME_TRACKER_REPORT ALL
+
+   ! This shows everything since 1-JAN 00:00 to the current time
+   $ UPTIME_TRACKER_REPORT THISYEAR
+
+   ! This shows everything from 365 (or 366 for leap years) days ago
+   $ UPTIME_TRACKER_REPORT YEAR
+
+   ! This shows the history from 00:00 yesterday to the nost recent data
+   $ UPTIME_TRACKER_REPORT /STARTDATE=YESTERDAY /ENDDATE=TOMORROW
+
+   ! This shows the data for the three months of April, May and June
+   $ UPTIME_TRACKER_REPORT /STARTDATE="1-APR" /ENDDATE="30-JUN 23:59"
+
+   ! These two commands are the same
+   $ UPTIME_TRACKER_REPORT ALL /HTML
+   $ UPTIME_TRACKER_REPORT ALL -
+    /HTML=(downtime="warning",heading="informational", -
+        summary="informational")
+
+   ! This will pass the summary spanclass as all uppercase letters,
+   ! the downtime spanclass will be lowercase, the heading span
+   ! is disabled.
+   $ UPTIME_TRACKER_REPORT ALL -
+    /HTML=(summary=informational,downtime="warning",noheading)
+
+
+2  UPTIME_TRACKER_STORAGE.EXE
+   This program in installed, it stores the data so it survives reboots. If
+   UPTIME_TRACKER_STORAGE.EXE is relinked and the new version installed the
+   historical data will be lost.
+
+   This file stores the fields nodename, lastboot, lastrun, year(2),
+   and history (2,65880). This gives two groups of 65880 bytes, or one
+   bit for very minute in the year.
+
+   Install with
+       replace uptime_tracker_dir:uptime_tracker_storage.exe -
+           /sharge=address_data/open/writeable

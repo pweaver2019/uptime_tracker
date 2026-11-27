@@ -1,0 +1,52 @@
+define verb force
+	image "uptime_tracker_dir:force_data.exe"
+
+!	This command will set the uptime flag to "UP" between these two dates
+!	$ force /set /start="25-AUG-2026 16:21:05.00" /end="5-AUG-2026 16:24:10.00"
+!	This command will clear the uptime flag, the system will show as down, between these two dates
+!	$ force /clear /start="25-AUG-2026 16:21:05.00" /end="5-AUG-2026 16:24:10.00"
+
+
+!
+!	The date entered  cannot be in the future or greater than /ENDDATE.
+!
+
+	qualifier startdate
+		value (required, type=$datetime)
+
+!
+!	Note TOMORROW and any date in the future will also report
+!	up to the most recent entry. TODAY will report up to
+!	midnight this morning.
+!
+	qualifier enddate
+		value (required, type=$datetime)
+
+	qualifier set   !!!!!  ,default
+	qualifier clear
+
+	disallow (startdate and not enddate)
+	disallow (set and clear)
+	disallow (not set and not clear)
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+define verb ddump
+	image "uptime_tracker_dir:dump_date.exe"
+
+!	This will dump out the header data in common memory
+!	followed by the bytes representing the /STARTDATE time
+!	and the byte before and after that byte.
+
+	qualifier startdate
+		value (required, type=$datetime)
+
+!
+!	Highlight the bit of the byte and the titles
+!
+	qualifier bold
+	qualifier reverse
+	qualifier underline
+
+	disallow (bold and (reverse or underline))
+	disallow (reverse and (bold or underline))
+	disallow (underline and (bold or reverse))

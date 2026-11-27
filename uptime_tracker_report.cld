@@ -1,0 +1,82 @@
+define verb uptime_tracker_report
+	image "uptime_tracker_dir:uptime_tracker_report"
+
+!
+!	The parameter can be LASTMONTH, LASTWEEK, YEAR, or ALL. If you do
+!	not specify the parameter then you can have /STARTDATE=datetime
+!	and /ENDDATE=datetime or you can specify /WEEKS=.
+!	If you do not specify the parameter or the start and end dates then the
+!	program defaults to LASTMONTH.
+!	/HTML=(HEADING="informational",DOWNTIME="warning",SUMMARY="informational")
+!	can be added to add <span> tags to the output. Replace "warning" and
+!	"informational" with any CSS style you need.
+!	UPTIME_TRACKER_REPORT /HELP will display the help file.
+!
+	parameter p1
+		label = p1
+		value (type = p1_keywords)
+
+!
+!	The date entered cannot be in the future or greater than /ENDDATE.
+!	The date must also be within one of the years in common memory.
+!
+
+	qualifier startdate
+		value (required, type=$datetime)
+
+!
+!	Note TOMORROW and any date in the future will also report
+!	up to the most recent entry. TODAY will report up to
+!	midnight this morning.
+!
+	qualifier enddate
+		value (required, type=$datetime)
+
+	qualifier weeks
+		value (required, type=$number)
+
+	qualifier help
+
+!
+!	/html will add in the defaults for Downtime lines and
+!	the Summary line, or you can specify /html=(downtime="x",heading="y",summary="z")
+!	to set the <span> tags to "x" "y" and "z."  If you specify either
+!	downtime or summary then you must specify the other too. Use
+!	/html=(downtime="fatal",heading,nosummary) to change the downtime to fatal
+!	and use the default for heading and not add <span> to the summary.
+!
+	qualifier html
+		value (list,type=html_type,default=("","",""))
+
+!
+!	Disallow illegal combinations.
+!
+	disallow (p1 and (startdate or weeks))
+	disallow (startdate and not enddate)
+	disallow (enddate and not startdate)
+	disallow (startdate and weeks)
+	disallow (help and (p1 or startdate or weeks or html))
+	disallow (html.downtime and not (html.summary or html.heading))
+
+!
+!	The P1 Keywords only need as many characters to make them unique
+!
+
+define type p1_keywords
+	keyword all		! Reports from 1-JAN-year(1) to the most recent entry
+	keyword lastmonth	! Reports from the Morning on the 1st of the previouse month the the end of the last day
+	keyword lastweek	! Reports from Monday Morning to the most recent Sunday night
+	keyword thisyear	! Reports from the morning of January 1st to the most recent entry
+	keyword year		! Reports on the past year, if running on the 29th of February it will go back to March 1st
+
+
+define type html_type
+	keyword downtime
+		default,value (default="warning")
+		negatable
+	keyword heading
+		default,value (default="informational")
+		negatable
+	keyword summary
+		default,value (default="informational")
+		negatable
