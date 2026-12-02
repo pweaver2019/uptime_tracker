@@ -4,16 +4,23 @@ This uses common memory stored in a shared image to track when a system is runni
 
 This started as a way to teach myself about shared memory and has grown since then. The shared memory now keeps track of each minute since January 1 of the previous year. The user can query the data looking at date ranges or pre-defined ranges. 
 
+Up until recently it only stored 366 days of uptime in a circular array that assumed the current minute +1 was one year ago. For example, if the current minute of the year was 1000, then the program just assumed that the bit representing minute 1001 was from the previous year and bits representing minutes 0 through 1000 were for the current year. This meant that test systems that were down for more than one year were reporting incorrectly when they were booted. The code was recently changed to store two years, it has been tested and passed all the test.
+
+Another recent change was to handle time zone changes for daylight savings changes. This change appears to work, but has not been fully tested yet.
+
 ## Major Parts
 
 ### UPTIME_TRACKER.EXE
 Runs as a detached process, it wakes up every minute, and sets a bit in an array to indicate that the system was up for that minute.
 
 ### UPTIME_TRACKER_REPORT
-is the user runnable command that allows the user to see when the system was up or down and calculates the uptime percentage.
+This is the user runnable command that allows the user to see when the system was up or down and calculates the uptime percentage.
 
 ### UPTIME_TRACKER_STORAGE.EXE
-is an installed program that keeps the shared data so it survives a reboot.
+This is an installed program that keeps the shared data so it survives a reboot.
+
+### FORCE and DDUMP
+These two commands are defined in extra_utilities.cld and are for debugging and testing. FORCE can be used to set or clear bits in the shared memory. DDUMP will dump out the memory bytes around the date/time passed to it.
 
 ## Syntax
 
